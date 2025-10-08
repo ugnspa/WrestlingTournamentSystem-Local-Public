@@ -1,0 +1,84 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Str0ng!DB_Acc3ss#2025" # Ensure this password meets SQL Server's complexity requirements
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserverdata:/var/opt/mssql
+    networks:
+      - appnet
+
+  backend:
+    image: ugnspa/wrestling-backend:latest
+    container_name: backend
+    depends_on:
+      - sqlserver
+    ports:
+      - "7020:7020"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production # Set the environment to Production (do not change)
+      ASPNETCORE_URLS: "http://+:7020" # The URL the application will listen on (do not change)
+      ConnectionStrings__LocalDatabase: "Server=sqlserver;Database=WrestlingDb;User Id=sa;Password=Str0ng!DB_Acc3ss#2025;TrustServerCertificate=True;" # Connection string to the SQL Server database (ensure it matches the SA password above)
+      Jwt__Issuer: WrestlingTournamentSystem # The issuer of the token (do not change)
+      Jwt__Audience: TrustedClient # The audience for the token (do not change)
+      Jwt__Secret: 123456789zxcvbnmasdfghjklqwertyu # Use a strong secret key for signing the JWT (at least 32 characters)
+      Jwt__AccessTokenExpirationMinutes: 60 # Access token expiration time in minutes (do not change)
+      Jwt__RefreshTokenExpirationDays: 3 # Refresh token expiration time in days (do not change)
+      Cors__WebDev: "http://localhost:3000" # Development frontend URL (do not change)
+      Cors__WebProd: "http://localhost:3000" # Production frontend URL (do not change)
+      LocationIQ__Key: "" # API key for LocationIQ service (optional, can be left empty)
+      Referee__Username: MatRef # Default referee username
+      Referee__PasswordLength: 8 # Length of the generated password for referee
+
+      DefaultUsers__0__UserName: Admin # Default admin username
+      DefaultUsers__0__Password: Password1! # Ensure this password meets complexity requirements (at least 8 characters, including uppercase, lowercase, digit, and special character)
+      DefaultUsers__0__Email: admin@gmail.com # Admin email
+      DefaultUsers__0__Name: Admin # Admin first name
+      DefaultUsers__0__Surname: Admin # Admin last name
+      DefaultUsers__0__Role: Admin # Admin role
+
+      #More default users can be added by uncommenting and modifying the lines below
+      # Roles available: Admin, Coach, TournamentOrganiser
+
+      #DefaultUsers__1__UserName=Coach
+      #DefaultUsers__1__Password=Password1!
+      #DefaultUsers__1__Email=coach@gmail.com
+      #DefaultUsers__1__Name=Coach
+      #DefaultUsers__1__Surname=Coach
+      #DefaultUsers__1__Role=Coach
+
+      #DefaultUsers__2__UserName=TournamentOrganiser
+      #DefaultUsers__2__Password=Password1!
+      #DefaultUsers__2__Email=organiser@gmail.com
+      #DefaultUsers__2__Name=Tournament
+      #DefaultUsers__2__Surname=Organiser
+      #DefaultUsers__2__Role=TournamentOrganiser
+
+      Email__From: lithuaniawrestling@gmail.com # The email address from which emails will be sent
+      Email__SmtpServer: smtp.gmail.com # The SMTP server address (do not change)
+      Email__Port: 465 # The SMTP server port (do not change)
+      Email__UserName: lithuaniawrestling@gmail.com # The email address used for SMTP authentication
+      Email__Password: "xyhr hzcz cqrs fqzs" # The password or app-specific password for the email account (2FA is required for Gmail to generate an app password)
+    networks:
+      - appnet
+
+  frontend:
+    image: ugnspa/wrestling-frontend:latest
+    container_name: frontend
+    depends_on:
+      - backend
+    ports:
+      - "443:443"
+    networks:
+      - appnet
+
+networks:
+  appnet:
+    driver: bridge
+
+volumes:
+  sqlserverdata:
